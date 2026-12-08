@@ -5,27 +5,6 @@ on:
   workflow_dispatch:
 
 jobs:
-  jar:
-    name: JVM plugin JAR
-    runs-on: ubuntu-24.04
-
-    steps:
-      - name: Check out zpe.lib.docx
-        uses: actions/checkout@v5
-
-      - name: Verify JVM plugin JAR
-        run: |
-          test -f build/zpe.lib.docx.jar
-          unzip -tq build/zpe.lib.docx.jar
-
-      - name: Upload JVM plugin
-        uses: actions/upload-artifact@v4
-        with:
-          name: zpe-lib-docx-jvm
-          path: build/zpe.lib.docx.jar
-          if-no-files-found: error
-          retention-days: 30
-
   build:
     name: ${{ matrix.name }}
     strategy:
@@ -54,7 +33,7 @@ jobs:
       - name: Set up GraalVM Native Image
         uses: graalvm/setup-graalvm@v1
         with:
-          java-version: "25"
+          version: "25.0"
           distribution: graalvm-community
           github-token: ${{ secrets.GITHUB_TOKEN }}
           native-image-job-reports: "true"
@@ -94,20 +73,12 @@ jobs:
 
   package:
     name: Package and deploy zpe.lib.docx.zip
-    needs:
-      - jar
-      - build
+    needs: build
     runs-on: ubuntu-24.04
 
     steps:
       - name: Check out zpe.lib.docx
         uses: actions/checkout@v5
-
-      - name: Download JVM plugin
-        uses: actions/download-artifact@v5
-        with:
-          name: zpe-lib-docx-jvm
-          path: release/zpe.lib.docx
 
       - name: Download macOS plugin
         uses: actions/download-artifact@v5
@@ -129,7 +100,6 @@ jobs:
 
       - name: Assemble zpe.lib.docx.zip
         run: |
-          cp README.md LICENSE release/zpe.lib.docx/
           cd release
           zip -9 -r zpe.lib.docx.zip zpe.lib.docx
           unzip -l zpe.lib.docx.zip
@@ -169,3 +139,7 @@ jobs:
             -e "ssh -p $port -i $HOME/.ssh/docx_deploy -o IdentitiesOnly=yes" \
             release/zpe.lib.docx.zip \
             "$SFTP_USERNAME@$SFTP_HOST:$SFTP_DESTINATION"
+          remote_directory="${SFTP_DESTINATION%/}"
+          ssh -p "$port" -i "$HOME/.ssh/docx_deploy" -o IdentitiesOnly=yes \
+            "$SFTP_USERNAME@$SFTP_HOST" \
+            "rm -f -- '$remote_directory/zpe.lib.docx-all-platforms.zip'"

@@ -11,7 +11,7 @@
 <h2>Installation</h2>
 
 <p>
-  Place <strong>zpe.lib.docx.jar</strong> in your ZPE plugins folder and restart ZPE.
+  Install the matching native library in ZPE's native-plugins folder and restart ZPE.
 </p>
 
 <p>
@@ -40,7 +40,7 @@
   You can also download with the ZULE Package Manager by using:
 </p>
 <p>
-  <code>zpe --zule install zpe.lib.docx.jar</code>
+  <code>zpe --zule install zpe.lib.docx</code>
 </p>
 
 <h2>Documentation</h2>
