@@ -51,6 +51,15 @@ jobs:
       - name: Download Apache POI dependencies
         shell: bash
         run: ./download-native-dependencies.sh build/native-dependencies
+      - name: Configure ZPE plugin signing key
+        shell: bash
+        env:
+          ZPE_PLUGIN_SIGNING_KEY: ${{ secrets.ZPE_PLUGIN_SIGNING_KEY }}
+        run: |
+          test -n "$ZPE_PLUGIN_SIGNING_KEY"
+          mkdir -p "$HOME/.zpe"
+          printf '%s\n' "$ZPE_PLUGIN_SIGNING_KEY" > "$HOME/.zpe/plugin-signing-key"
+          chmod 600 "$HOME/.zpe/plugin-signing-key"
 
       - name: Build native DOCX plugin
         shell: bash

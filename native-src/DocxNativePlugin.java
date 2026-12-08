@@ -17,6 +17,7 @@ public final class DocxNativePlugin {
     System.setProperty("log4j2.loggerContextFactory", SimpleLoggerContextFactory.class.getName());
   }
   private static final ObjectHandles HANDLES=ObjectHandles.getGlobal();
+  private static final String BUILD_MANIFEST = manifest();
   private static final Pattern STRING_VALUE=Pattern.compile("\\\"value\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"])*)\\\"");
   private static final Pattern NUMBER_VALUE=Pattern.compile("\\\"value\\\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)");
   private static CCharPointer descriptor=WordFactory.nullPointer();
@@ -34,6 +35,8 @@ public final class DocxNativePlugin {
   private static CCharPointer c(String value){byte[] bytes=value.getBytes(StandardCharsets.UTF_8);CCharPointer out=UnmanagedMemory.malloc(bytes.length+1);for(int i=0;i<bytes.length;i++)out.write(i,bytes[i]);out.write(bytes.length,(byte)0);return out;}
   private static String s(CCharPointer value){if(value.isNull())return "";int n=0;while(value.read(n)!=0)n++;byte[] bytes=new byte[n];for(int i=0;i<n;i++)bytes[i]=value.read(i);return new String(bytes,StandardCharsets.UTF_8);}
   private static String unescape(String value){return value.replace("\\n","\n").replace("\\r","\r").replace("\\t","\t").replace("\\\"","\"").replace("\\\\","\\");}
+  private static String manifest(){try(InputStream in=DocxNativePlugin.class.getResourceAsStream("/zpe-build-manifest.json")){if(in==null)return "{}";return new String(in.readAllBytes(),StandardCharsets.UTF_8); }catch(IOException e){return "{}";}}
+  private static String descriptorJson(){int i=DESCRIPTOR.lastIndexOf('}');return DESCRIPTOR.substring(0,i)+",\"buildManifest\":"+BUILD_MANIFEST+DESCRIPTOR.substring(i);}
   private static List<String> strings(String json){ArrayList<String> out=new ArrayList<>();Matcher matcher=STRING_VALUE.matcher(json);while(matcher.find())out.add(unescape(matcher.group(1)));return out;}
   private static long number(String json,long fallback){Matcher matcher=NUMBER_VALUE.matcher(json);return matcher.find()?(long)Double.parseDouble(matcher.group(1)):fallback;}
   private static CCharPointer value(String type,String raw){return c("{\"kind\":\"value\",\"value\":{\"type\":\""+type+"\",\"value\":"+raw+"}}");}
@@ -41,7 +44,7 @@ public final class DocxNativePlugin {
   private static long retain(Object value){return HANDLES.create(value).rawValue();}private static DocumentState state(long handle){return HANDLES.get(WordFactory.pointer(handle));}
   private static void fail(CCharPointerPointer error,Throwable throwable){if(error.isNonNull())error.write(c(throwable.getMessage()==null?throwable.getClass().getSimpleName():throwable.getMessage()));}
   @CEntryPoint(name="zpe_graal_plugin_abi_version")public static int abi(IsolateThread thread){return 1;}
-  @CEntryPoint(name="zpe_graal_plugin_descriptor")public static CCharPointer descriptor(IsolateThread thread){if(descriptor.isNull())descriptor=c(DESCRIPTOR);return descriptor;}
+  @CEntryPoint(name="zpe_graal_plugin_descriptor")public static CCharPointer descriptor(IsolateThread thread){if(descriptor.isNull())descriptor=c(descriptorJson());return descriptor;}
   @CEntryPoint(name="zpe_graal_plugin_create")public static long create(IsolateThread thread,CCharPointer type,CCharPointer arguments,CCharPointerPointer error){try{if(!"docx".equals(s(type)))throw new IllegalArgumentException("Unknown DOCX object.");return retain(new DocumentState());}catch(Throwable t){fail(error,t);return 0;}}
   @CEntryPoint(name="zpe_graal_plugin_invoke")public static CCharPointer invoke(IsolateThread thread,long handle,CCharPointer type,CCharPointer method,CCharPointer arguments,CCharPointerPointer error){
     DocumentState state;String name=s(method);try{state=state(handle);}catch(Throwable t){fail(error,t);return WordFactory.nullPointer();}

@@ -13,9 +13,11 @@ fi
 DEPENDENCIES=(poi-5.4.1.jar poi-ooxml-5.4.1.jar poi-ooxml-full-5.4.1.jar xmlbeans-5.3.0.jar commons-compress-1.27.1.jar commons-io-2.19.0.jar commons-collections4-4.4.jar log4j-api-2.24.3.jar curvesapi-1.08.jar)
 if [[ "$PLATFORM" == MINGW* || "$PLATFORM" == MSYS* || "$PLATFORM" == CYGWIN* ]]; then
   JAVAC="${JAVAC:-$GRAAL_HOME/bin/javac.exe}"
+  JAVA="${JAVA:-$GRAAL_HOME/bin/java.exe}"
   NATIVE_IMAGE="${NATIVE_IMAGE:-$GRAAL_HOME/bin/native-image.cmd}"
 else
   JAVAC="${JAVAC:-$GRAAL_HOME/bin/javac}"
+  JAVA="${JAVA:-$GRAAL_HOME/bin/java}"
   NATIVE_IMAGE="${NATIVE_IMAGE:-$GRAAL_HOME/bin/native-image}"
 fi
 if [ ! -f "$NATIVE_IMAGE" ] && command -v native-image >/dev/null 2>&1; then
@@ -39,7 +41,19 @@ for dependency in "${DEPENDENCIES[@]}"; do
   CP="$CP$CP_SEPARATOR$JARS/$dependency"
 done
 mkdir -p "$BUILD_DIR/classes"
+if [ -z "${ZPE_PLUGIN_SIGNING_KEY:-}" ] && [ ! -f "$HOME/.zpe/plugin-signing-key" ]; then
+  printf 'Missing ZPE_PLUGIN_SIGNING_KEY or %s/.zpe/plugin-signing-key\n' "$HOME" >&2
+  exit 1
+fi
+if [ -n "${ZPE_PLUGIN_SIGNING_KEY:-}" ]; then
+  mkdir -p "$BUILD_DIR/signing"
+  printf '%s\n' "$ZPE_PLUGIN_SIGNING_KEY" > "$BUILD_DIR/signing/plugin-signing-key"
+  ZPE_PLUGIN_SIGNING_KEY_FILE="$BUILD_DIR/signing/plugin-signing-key"
+fi
+mkdir -p "$BUILD_DIR/classes"
+"$JAVAC" -d "$BUILD_DIR/classes" native-src/PluginManifestSigner.java
 "$JAVAC" -cp "$CP" -d "$BUILD_DIR/classes" native-src/DocxNativePlugin.java
+"$JAVA" -cp "$BUILD_DIR/classes" PluginManifestSigner "${ZPE_PLUGIN_SIGNING_KEY_FILE:-$HOME/.zpe/plugin-signing-key}" libDOCX 1.1 "$BUILD_DIR/classes/zpe-build-manifest.json"
 "$NATIVE_IMAGE" --shared --no-fallback --enable-native-access=ALL-UNNAMED \
   -cp "$CP" \
   -H:+UnlockExperimentalVMOptions \
@@ -52,6 +66,7 @@ mkdir -p "$BUILD_DIR/classes"
   -H:IncludeResources='.*[.]xml' \
   -H:IncludeResources='.*[.]rels' \
   -H:IncludeResources='.*[.]properties' \
+  -H:IncludeResources='zpe-build-manifest[.]json' \
   -H:IncludeResources='META-INF/services/.*' \
   -H:-UnlockExperimentalVMOptions \
   DocxNativePlugin
