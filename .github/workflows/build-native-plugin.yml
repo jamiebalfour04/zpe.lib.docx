@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p zpe-tool/classes
           javac --release 11 -cp zpe-runtime/build/zpe.jar -d zpe-tool/classes \
-            zpe-runtime/src/jamiebalfour/zpe/plugin/*.java \
+            $(find zpe-runtime/src/jamiebalfour/zpe/plugin -name '*.java' -print) \
             zpe-runtime/src/jamiebalfour/zpe/core/plugins/ZPEPluginBuildManifest.java \
             zpe-runtime/src/jamiebalfour/zpe/core/plugins/ZPEPluginNativeBuilder.java
           cp zpe-runtime/build/zpe.jar zpe-tool/zpe-sdk-builder.jar
