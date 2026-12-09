@@ -38,6 +38,12 @@ jobs:
           ref: main
           path: zpe-runtime
 
+      - name: Set up Java for SDK build
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Build ZPE native plugin SDK
         shell: bash
         run: |
