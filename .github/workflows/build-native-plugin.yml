@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: jamiebalfour04/ZPE-Programming-Environment
-          token: ${{ secrets.ZPE_SDK_TOKEN }}
+          token: ${{ secrets.ZPE_SDK_TOKEN || github.token }}
           ref: main
           path: zpe-runtime
 
