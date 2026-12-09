@@ -15,7 +15,7 @@
 </p>
 
 <p>
-  For ZPEX, build the native plugin with <code>./build-native.sh</code>, then place
+  For ZPEX, build the native plugin with <code>./build-native-generic.sh</code>, then place
   <strong>zpe.lib.docx.dylib</strong> (macOS), <strong>zpe.lib.docx.so</strong> (Linux),
   or <strong>zpe.lib.docx.dll</strong> (Windows) in ZPE's <strong>native-plugins</strong> folder.
   ZPE and ZPEX then use the same import statement shown below.
@@ -28,12 +28,7 @@
 </p>
 
 <p>
-  For a self-contained ZenC executable, <code>./build-native.sh</code> also
-  builds <strong>libzpe.lib.docx.a</strong> and copies it into the example's
-  <strong>binary-plugins</strong> directory. You can then run
-  <code>zpe -c examples/native_docx.yas -o doco --binary</code>; the resulting
-  executable contains the DOCX implementation and does not require the plugin
-  dylib or an installed ZPE runtime.
+  Native plugins are built through the shared ZPE generic native-plugin SDK.
 </p>
 
 <p>
@@ -76,5 +71,5 @@ $document->close()
 <ul>
   <li>This plugin supports .docx files only.</li>
   <li>Requires Apache POI (bundled within the plugin).</li>
-  <li>The native ZPEX build requires GraalVM and the dependency versions listed in <code>build-native.sh</code>.</li>
+  <li>The native build requires GraalVM and the dependencies downloaded by <code>download-native-dependencies.sh</code>.</li>
 </ul>
