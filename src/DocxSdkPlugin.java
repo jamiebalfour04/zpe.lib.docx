@@ -1,12 +1,8 @@
-import jamiebalfour.zpe.plugin.NativePlugin;
-import jamiebalfour.zpe.plugin.ObjectHandle;
-import jamiebalfour.zpe.plugin.PluginDescriptor;
-import jamiebalfour.zpe.plugin.PluginInfo;
-import jamiebalfour.zpe.plugin.Value;
+import jamiebalfour.zpe.plugin.*;
+import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
-import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -24,52 +20,46 @@ import java.util.concurrent.atomic.AtomicLong;
  * this class does not contain C-entry points or native-memory code.</p>
  */
 public final class DocxSdkPlugin implements NativePlugin {
-  /** Generates opaque handles for DOCX objects returned to the host. */
+  /**
+   * Generates opaque handles for DOCX objects returned to the host.
+   */
   private static final AtomicLong NEXT = new AtomicLong(1);
 
-  /** Keeps the Java document state behind the opaque handles. */
+  /**
+   * Keeps the Java document state behind the opaque handles.
+   */
   private static final Map<Long, Object> STATES = new ConcurrentHashMap<>();
 
   /**
    * Describes the public YASS-facing API. The host uses this metadata to know
    * which object can be constructed and which methods it supports.
    */
-  private static final PluginDescriptor DESCRIPTOR = PluginDescriptor.builder("libDOCX", "1.2").capabilities(PluginInfo.OBJECTS)
-      .object(new PluginDescriptor.ObjectType("docx", List.of(), List.of(), List.of(
-          new PluginDescriptor.Method("new_file", List.of(), "boolean"),
-          new PluginDescriptor.Method("open", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"),
-          new PluginDescriptor.Method("save", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"),
-          new PluginDescriptor.Method("close", List.of(), "boolean"),
-          new PluginDescriptor.Method("is_open", List.of(), "boolean"),
-          new PluginDescriptor.Method("add_paragraph", List.of(new PluginDescriptor.Parameter("text", "string", false)), "number"),
-          new PluginDescriptor.Method("add_heading", List.of(new PluginDescriptor.Parameter("text", "string", false), new PluginDescriptor.Parameter("level", "number", false)), "number"),
-          new PluginDescriptor.Method("get_paragraphs", List.of(), "list"),
-          new PluginDescriptor.Method("get_text", List.of(), "string"),
-          new PluginDescriptor.Method("set_paragraph_alignment", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("alignment", "string", false)), "boolean"),
-          new PluginDescriptor.Method("set_paragraph_bold", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("bold", "boolean", false)), "boolean"),
-          new PluginDescriptor.Method("add_table", List.of(new PluginDescriptor.Parameter("rows", "number", false), new PluginDescriptor.Parameter("columns", "number", false)), "object"),
-          new PluginDescriptor.Method("replace_all", List.of(new PluginDescriptor.Parameter("find", "string", false), new PluginDescriptor.Parameter("replace", "string", false)), "number"))))
-      .object(new PluginDescriptor.ObjectType("docx_table", List.of(), List.of(), List.of(
-          new PluginDescriptor.Method("set_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false), new PluginDescriptor.Parameter("text", "string", false)), "boolean"),
-          new PluginDescriptor.Method("get_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false)), "string"))))
-      .build();
+  private static final PluginDescriptor DESCRIPTOR = PluginDescriptor.builder("libDOCX", "1.2").capabilities(PluginInfo.OBJECTS).object(new PluginDescriptor.ObjectType("docx", List.of(), List.of(), List.of(new PluginDescriptor.Method("new_file", List.of(), "boolean"), new PluginDescriptor.Method("open", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"), new PluginDescriptor.Method("save", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"), new PluginDescriptor.Method("close", List.of(), "boolean"), new PluginDescriptor.Method("is_open", List.of(), "boolean"), new PluginDescriptor.Method("add_paragraph", List.of(new PluginDescriptor.Parameter("text", "string", false)), "number"), new PluginDescriptor.Method("add_heading", List.of(new PluginDescriptor.Parameter("text", "string", false), new PluginDescriptor.Parameter("level", "number", false)), "number"), new PluginDescriptor.Method("get_paragraphs", List.of(), "list"), new PluginDescriptor.Method("get_text", List.of(), "string"), new PluginDescriptor.Method("set_paragraph_alignment", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("alignment", "string", false)), "boolean"), new PluginDescriptor.Method("set_paragraph_bold", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("bold", "boolean", false)), "boolean"), new PluginDescriptor.Method("add_table", List.of(new PluginDescriptor.Parameter("rows", "number", false), new PluginDescriptor.Parameter("columns", "number", false)), "object"), new PluginDescriptor.Method("replace_all", List.of(new PluginDescriptor.Parameter("find", "string", false), new PluginDescriptor.Parameter("replace", "string", false)), "number")))).object(new PluginDescriptor.ObjectType("docx_table", List.of(), List.of(), List.of(new PluginDescriptor.Method("set_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false), new PluginDescriptor.Parameter("text", "string", false)), "boolean"), new PluginDescriptor.Method("get_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false)), "string")))).build();
 
-  /** Reads a string argument from an SDK value. */
+  /**
+   * Reads a string argument from an SDK value.
+   */
   private static String string(List<Value> values, int index) {
     return (String) values.get(index).value();
   }
 
-  /** Reads a numeric argument from an SDK value. */
+  /**
+   * Reads a numeric argument from an SDK value.
+   */
   private static double number(List<Value> values, int index) {
     return ((Number) values.get(index).value()).doubleValue();
   }
 
-  /** Reads a boolean argument from an SDK value. */
+  /**
+   * Reads a boolean argument from an SDK value.
+   */
   private static boolean bool(List<Value> values, int index) {
     return (Boolean) values.get(index).value();
   }
 
-  /** Returns a valid paragraph or throws a descriptive error. */
+  /**
+   * Returns a valid paragraph or throws a descriptive error.
+   */
   private static XWPFParagraph paragraph(State state, int index) {
     state.open();
     if (index < 0 || index >= state.document.getParagraphs().size()) {
@@ -78,7 +68,9 @@ public final class DocxSdkPlugin implements NativePlugin {
     return state.document.getParagraphs().get(index);
   }
 
-  /** Replaces text in every DOCX run and returns the number of matches. */
+  /**
+   * Replaces text in every DOCX run and returns the number of matches.
+   */
   private static int replace(State state, String find, String replacement) {
     state.open();
     int count = 0;
@@ -102,6 +94,28 @@ public final class DocxSdkPlugin implements NativePlugin {
       }
     }
     return count;
+  }
+
+  /**
+   * Dispatches operations on the table object returned by add_table().
+   */
+  private static Value tableMethod(TableState state, String method, List<Value> arguments) {
+    int row = (int) number(arguments, 0);
+    int column = (int) number(arguments, 1);
+    if (row < 0 || row >= state.table.getNumberOfRows()) {
+      throw new IndexOutOfBoundsException("DOCX table row is out of range: " + row);
+    }
+    if (column < 0 || column >= state.table.getRow(row).getTableCells().size()) {
+      throw new IndexOutOfBoundsException("DOCX table column is out of range: " + column);
+    }
+    if ("set_cell".equals(method)) {
+      state.table.getRow(row).getCell(column).setText(string(arguments, 2));
+      return Value.bool(true);
+    }
+    if ("get_cell".equals(method)) {
+      return Value.string(state.table.getRow(row).getCell(column).getText());
+    }
+    throw new IllegalArgumentException("Unknown DOCX table method: " + method);
   }
 
   @Override
@@ -134,8 +148,12 @@ public final class DocxSdkPlugin implements NativePlugin {
     // named by the host. Value objects carry all arguments and return values
     // across the shared SDK boundary.
     Object raw = STATES.get(object.value());
-    if (raw == null) throw new IllegalStateException("Unknown DOCX handle");
-    if ("docx_table".equals(type)) return tableMethod((TableState) raw, method, arguments);
+    if (raw == null) {
+      throw new IllegalStateException("Unknown DOCX handle");
+    }
+    if ("docx_table".equals(type)) {
+      return tableMethod((TableState) raw, method, arguments);
+    }
     State state = (State) raw;
     switch (method) {
       case "new_file":
@@ -165,25 +183,38 @@ public final class DocxSdkPlugin implements NativePlugin {
         // A handle may exist even when it currently has no open document.
         return Value.bool(state.document != null);
       case "get_paragraphs":
+        // Return paragraph text as a YASS list. Formatting is intentionally
+        // kept separate from this text-only view.
         state.open();
         List<Value> paragraphs = new ArrayList<>();
-        for (XWPFParagraph item : state.document.getParagraphs()) paragraphs.add(Value.string(item.getText()));
+        for (XWPFParagraph item : state.document.getParagraphs()) {
+          paragraphs.add(Value.string(item.getText()));
+        }
         return Value.list(paragraphs);
       case "get_text":
+        // Flatten the document's paragraphs into a convenient plain-text view.
         state.open();
         StringBuilder text = new StringBuilder();
         for (XWPFParagraph item : state.document.getParagraphs()) {
-          if (text.length() > 0) text.append('\n');
+          if (text.length() > 0) {
+            text.append('\n');
+          }
           text.append(item.getText());
         }
         return Value.string(text.toString());
       case "set_paragraph_alignment":
+        // Alignment names use Apache POI's enum names, e.g. LEFT or CENTER.
         paragraph(state, (int) number(arguments, 0)).setAlignment(ParagraphAlignment.valueOf(string(arguments, 1).trim().toUpperCase()));
         return Value.bool(true);
       case "set_paragraph_bold":
-        for (org.apache.poi.xwpf.usermodel.XWPFRun run : paragraph(state, (int) number(arguments, 0)).getRuns()) run.setBold(bool(arguments, 1));
+        // Apply bold to every run in the selected paragraph.
+        for (org.apache.poi.xwpf.usermodel.XWPFRun run : paragraph(state, (int) number(arguments, 0)).getRuns()) {
+          run.setBold(bool(arguments, 1));
+        }
         return Value.bool(true);
       case "add_table":
+        // Tables are separate SDK objects so their cells can be addressed
+        // without exposing Apache POI classes to the host.
         state.open();
         int rows = Math.max(1, (int) number(arguments, 0));
         int columns = Math.max(1, (int) number(arguments, 1));
@@ -213,20 +244,6 @@ public final class DocxSdkPlugin implements NativePlugin {
     }
   }
 
-  /** Dispatches operations on the table object returned by add_table(). */
-  private static Value tableMethod(TableState state, String method, List<Value> arguments) {
-    int row = (int) number(arguments, 0);
-    int column = (int) number(arguments, 1);
-    if (row < 0 || row >= state.table.getNumberOfRows()) throw new IndexOutOfBoundsException("DOCX table row is out of range: " + row);
-    if (column < 0 || column >= state.table.getRow(row).getTableCells().size()) throw new IndexOutOfBoundsException("DOCX table column is out of range: " + column);
-    if ("set_cell".equals(method)) {
-      state.table.getRow(row).getCell(column).setText(string(arguments, 2));
-      return Value.bool(true);
-    }
-    if ("get_cell".equals(method)) return Value.string(state.table.getRow(row).getCell(column).getText());
-    throw new IllegalArgumentException("Unknown DOCX table method: " + method);
-  }
-
   @Override
   public void release(ObjectHandle object, String type) {
     // The shared ABI calls this when the host releases the object handle.
@@ -243,11 +260,15 @@ public final class DocxSdkPlugin implements NativePlugin {
     }
   }
 
-  /** Java-side state hidden behind a generic ABI object handle. */
+  /**
+   * Java-side state hidden behind a generic ABI object handle.
+   */
   private static final class State {
     XWPFDocument document;
 
-    /** Closes the current POI document, if one exists. */
+    /**
+     * Closes the current POI document, if one exists.
+     */
     void close() throws Exception {
       if (document != null) {
         document.close();
@@ -255,7 +276,9 @@ public final class DocxSdkPlugin implements NativePlugin {
       document = null;
     }
 
-    /** Ensures an operation that needs a document is not called too early. */
+    /**
+     * Ensures an operation that needs a document is not called too early.
+     */
     void open() {
       if (document == null) {
         throw new IllegalStateException("DOCX document is not open.");
@@ -263,7 +286,11 @@ public final class DocxSdkPlugin implements NativePlugin {
     }
   }
 
-  /** Opaque table state returned by docx.add_table(). */
+  /**
+   * Opaque table state returned by docx.add_table(). The table remains owned
+   * by its parent XWPFDocument; this object only provides safe indexed access
+   * through the generic plugin API.
+   */
   private static final class TableState {
     final XWPFTable table;
 
