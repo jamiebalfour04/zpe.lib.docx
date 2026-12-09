@@ -34,6 +34,8 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: jamiebalfour04/ZPE-Programming-Environment
+          token: ${{ secrets.ZPE_SDK_TOKEN }}
+          ref: main
           path: zpe-runtime
 
       - name: Build ZPE native plugin SDK
@@ -57,7 +59,7 @@ jobs:
         uses: graalvm/setup-graalvm@v1
         with:
           version: "25.0"
-          distribution: graalvm
+          distribution: graalvm-community
           github-token: ${{ secrets.GITHUB_TOKEN }}
           native-image-job-reports: "true"
 
