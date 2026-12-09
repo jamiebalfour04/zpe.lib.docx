@@ -61,10 +61,28 @@ $document->new_file()
 
 $document->add_heading("My Document", 1)
 $document->add_paragraph("Hello from ZPE!")
+$document->set_paragraph_alignment(0, "CENTER")
+
+$table = $document->add_table(2, 2)
+$table->set_cell(0, 0, "Name")
+$table->set_cell(0, 1, "Value")
+$table->set_cell(1, 0, "Example")
+$table->set_cell(1, 1, "42")
 
 $document->save("output.docx")
 $document->close()
 </pre>
+
+<h2>Additional methods</h2>
+
+<p>
+  A document also provides <code>get_paragraphs()</code>, <code>get_text()</code>,
+  <code>set_paragraph_alignment(index, alignment)</code>,
+  <code>set_paragraph_bold(index, bold)</code>, and
+  <code>add_table(rows, columns)</code>. Tables provide
+  <code>set_cell(row, column, text)</code> and
+  <code>get_cell(row, column)</code>.
+</p>
 
 <h2>Notes</h2>
 
