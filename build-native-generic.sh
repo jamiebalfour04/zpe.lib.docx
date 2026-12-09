@@ -20,7 +20,7 @@ SEP=":"; [[ "${RUNNER_OS:-}" == "Windows" ]] && SEP=";"
 CP="$RUNTIME_JAR"
 for dependency in "$DEPENDENCY_DIR"/*.jar; do CP="$CP:$dependency"; done
 if [[ "$SEP" == ";" ]]; then CP="$RUNTIME_JAR"; for dependency in "$DEPENDENCY_DIR"/*.jar; do CP="$CP;$dependency"; done; fi
-"$GRAAL_HOME/bin/javac" --release 11 -cp "$CP" -d "$BUILD_DIR/classes" native-src/DocxSdkPlugin.java
+"$GRAAL_HOME/bin/javac" --release 11 -cp "$CP" -d "$BUILD_DIR/classes" src/DocxSdkPlugin.java
 cp META-INF/zpe-native-plugin.properties "$BUILD_DIR/classes/META-INF/zpe-native-plugin.properties"
 for dependency in "$DEPENDENCY_DIR"/*.jar; do unzip -q -o "$dependency" -d "$BUILD_DIR/fat"; done
 cp -R "$BUILD_DIR/classes/." "$BUILD_DIR/fat/"
