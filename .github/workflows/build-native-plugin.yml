@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - name: macOS ARM64 dylib
-            os: macos-14
+            os: macos-15
             artifact: zpe-lib-docx-macos-arm64
             output: build/native/zpe.lib.docx.dylib
           - name: Windows x64 DLL
