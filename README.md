@@ -76,12 +76,10 @@ $document->close()
 <h2>Additional methods</h2>
 
 <p>
-  A document also provides <code>get_paragraphs()</code>, <code>get_text()</code>,
-  <code>set_paragraph_alignment(index, alignment)</code>,
-  <code>set_paragraph_bold(index, bold)</code>, and
-  <code>add_table(rows, columns)</code>. Tables provide
-  <code>set_cell(row, column, text)</code> and
-  <code>get_cell(row, column)</code>.
+  A document also provides paragraph removal and reading, text extraction,
+  alignment, styles, bold/italic/font formatting, headers, footers, page-size
+  settings, and image insertion. Tables provide row and column counts, row
+  creation, and cell read/write operations.
 </p>
 
 <h2>Notes</h2>

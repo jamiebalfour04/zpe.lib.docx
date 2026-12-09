@@ -1,11 +1,21 @@
 import jamiebalfour.zpe.plugin.*;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
+import org.apache.poi.xwpf.usermodel.Document;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFFooter;
+import org.apache.poi.xwpf.usermodel.XWPFHeader;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
+import org.apache.poi.xwpf.usermodel.XWPFTableRow;
+import org.apache.poi.xwpf.model.XWPFHeaderFooterPolicy;
+import org.apache.poi.util.Units;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +44,45 @@ public final class DocxSdkPlugin implements NativePlugin {
    * Describes the public YASS-facing API. The host uses this metadata to know
    * which object can be constructed and which methods it supports.
    */
-  private static final PluginDescriptor DESCRIPTOR = PluginDescriptor.builder("libDOCX", "1.2").capabilities(PluginInfo.OBJECTS).object(new PluginDescriptor.ObjectType("docx", List.of(), List.of(), List.of(new PluginDescriptor.Method("new_file", List.of(), "boolean"), new PluginDescriptor.Method("open", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"), new PluginDescriptor.Method("save", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"), new PluginDescriptor.Method("close", List.of(), "boolean"), new PluginDescriptor.Method("is_open", List.of(), "boolean"), new PluginDescriptor.Method("add_paragraph", List.of(new PluginDescriptor.Parameter("text", "string", false)), "number"), new PluginDescriptor.Method("add_heading", List.of(new PluginDescriptor.Parameter("text", "string", false), new PluginDescriptor.Parameter("level", "number", false)), "number"), new PluginDescriptor.Method("get_paragraphs", List.of(), "list"), new PluginDescriptor.Method("get_text", List.of(), "string"), new PluginDescriptor.Method("set_paragraph_alignment", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("alignment", "string", false)), "boolean"), new PluginDescriptor.Method("set_paragraph_bold", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("bold", "boolean", false)), "boolean"), new PluginDescriptor.Method("add_table", List.of(new PluginDescriptor.Parameter("rows", "number", false), new PluginDescriptor.Parameter("columns", "number", false)), "object"), new PluginDescriptor.Method("replace_all", List.of(new PluginDescriptor.Parameter("find", "string", false), new PluginDescriptor.Parameter("replace", "string", false)), "number")))).object(new PluginDescriptor.ObjectType("docx_table", List.of(), List.of(), List.of(new PluginDescriptor.Method("set_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false), new PluginDescriptor.Parameter("text", "string", false)), "boolean"), new PluginDescriptor.Method("get_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false)), "string")))).build();
+  private static final PluginDescriptor DESCRIPTOR = buildDescriptor();
+
+  /** Builds the host-visible method catalogue for documents and tables. */
+  private static PluginDescriptor buildDescriptor() {
+    List<PluginDescriptor.Method> document = new ArrayList<>();
+    document.add(new PluginDescriptor.Method("new_file", List.of(), "boolean"));
+    document.add(new PluginDescriptor.Method("open", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("save", List.of(new PluginDescriptor.Parameter("path", "string", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("close", List.of(), "boolean"));
+    document.add(new PluginDescriptor.Method("is_open", List.of(), "boolean"));
+    document.add(new PluginDescriptor.Method("add_paragraph", List.of(new PluginDescriptor.Parameter("text", "string", false)), "number"));
+    document.add(new PluginDescriptor.Method("remove_paragraph", List.of(new PluginDescriptor.Parameter("index", "number", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("add_heading", List.of(new PluginDescriptor.Parameter("text", "string", false), new PluginDescriptor.Parameter("level", "number", false)), "number"));
+    document.add(new PluginDescriptor.Method("get_paragraphs", List.of(), "list"));
+    document.add(new PluginDescriptor.Method("get_text", List.of(), "string"));
+    document.add(new PluginDescriptor.Method("set_paragraph_alignment", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("alignment", "string", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("set_paragraph_style", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("style", "string", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("set_paragraph_bold", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("bold", "boolean", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("set_paragraph_italic", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("italic", "boolean", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("set_paragraph_font_size", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("size", "number", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("set_paragraph_font_name", List.of(new PluginDescriptor.Parameter("index", "number", false), new PluginDescriptor.Parameter("font", "string", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("set_header", List.of(new PluginDescriptor.Parameter("text", "string", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("get_header", List.of(), "string"));
+    document.add(new PluginDescriptor.Method("set_footer", List.of(new PluginDescriptor.Parameter("text", "string", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("get_footer", List.of(), "string"));
+    document.add(new PluginDescriptor.Method("set_page_size", List.of(new PluginDescriptor.Parameter("width", "number", false), new PluginDescriptor.Parameter("height", "number", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("add_image", List.of(new PluginDescriptor.Parameter("path", "string", false), new PluginDescriptor.Parameter("width", "number", false), new PluginDescriptor.Parameter("height", "number", false)), "boolean"));
+    document.add(new PluginDescriptor.Method("add_table", List.of(new PluginDescriptor.Parameter("rows", "number", false), new PluginDescriptor.Parameter("columns", "number", false)), "object"));
+    document.add(new PluginDescriptor.Method("replace_all", List.of(new PluginDescriptor.Parameter("find", "string", false), new PluginDescriptor.Parameter("replace", "string", false)), "number"));
+    List<PluginDescriptor.Method> table = List.of(
+        new PluginDescriptor.Method("add_row", List.of(), "number"),
+        new PluginDescriptor.Method("get_row_count", List.of(), "number"),
+        new PluginDescriptor.Method("get_column_count", List.of(), "number"),
+        new PluginDescriptor.Method("set_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false), new PluginDescriptor.Parameter("text", "string", false)), "boolean"),
+        new PluginDescriptor.Method("get_cell", List.of(new PluginDescriptor.Parameter("row", "number", false), new PluginDescriptor.Parameter("column", "number", false)), "string"));
+    return PluginDescriptor.builder("libDOCX", "1.3").capabilities(PluginInfo.OBJECTS)
+        .object(new PluginDescriptor.ObjectType("docx", List.of(), List.of(), document))
+        .object(new PluginDescriptor.ObjectType("docx_table", List.of(), List.of(), table)).build();
+  }
 
   /**
    * Reads a string argument from an SDK value.
@@ -96,10 +144,62 @@ public final class DocxSdkPlugin implements NativePlugin {
     return count;
   }
 
+  /** Sets the default header text, replacing the existing header paragraphs. */
+  private static void setHeader(XWPFDocument document, String text) {
+    XWPFHeader header = document.createHeader(org.apache.poi.wp.usermodel.HeaderFooterType.DEFAULT);
+    XWPFParagraph paragraph = header.getParagraphs().isEmpty() ? header.createParagraph() : header.getParagraphs().get(0);
+    paragraph.createRun().setText(text);
+  }
+
+  /** Reads the text from the first default header, if one exists. */
+  private static String getHeader(XWPFDocument document) {
+    if (document.getHeaderList().isEmpty()) return "";
+    return document.getHeaderList().get(0).getText();
+  }
+
+  /** Sets the default footer text. */
+  private static void setFooter(XWPFDocument document, String text) {
+    XWPFFooter footer = document.createFooter(org.apache.poi.wp.usermodel.HeaderFooterType.DEFAULT);
+    XWPFParagraph paragraph = footer.getParagraphs().isEmpty() ? footer.createParagraph() : footer.getParagraphs().get(0);
+    paragraph.createRun().setText(text);
+  }
+
+  /** Reads the text from the first default footer, if one exists. */
+  private static String getFooter(XWPFDocument document) {
+    if (document.getFooterList().isEmpty()) return "";
+    return document.getFooterList().get(0).getText();
+  }
+
+  /** Sets page width and height in inches using the DOCX section properties. */
+  private static void setPageSize(XWPFDocument document, double width, double height) {
+    org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr section = document.getDocument().getBody().isSetSectPr()
+        ? document.getDocument().getBody().getSectPr() : document.getDocument().getBody().addNewSectPr();
+    CTPageSz page = section.isSetPgSz() ? section.getPgSz() : section.addNewPgSz();
+    page.setW(BigInteger.valueOf(Math.round(1440 * width)));
+    page.setH(BigInteger.valueOf(Math.round(1440 * height)));
+  }
+
+  /** Adds a PNG, JPEG, or GIF image to a new paragraph; dimensions are inches. */
+  private static void addImage(State state, String path, double width, double height) throws IOException, org.apache.poi.openxml4j.exceptions.InvalidFormatException {
+    state.open();
+    String lower = path.toLowerCase();
+    int type = lower.endsWith(".png") ? Document.PICTURE_TYPE_PNG : lower.endsWith(".gif") ? Document.PICTURE_TYPE_GIF : Document.PICTURE_TYPE_JPEG;
+    XWPFRun run = state.document.createParagraph().createRun();
+    try (FileInputStream input = new FileInputStream(path)) {
+      run.addPicture(input, type, path, Units.toEMU(width), Units.toEMU(height));
+    }
+  }
+
   /**
    * Dispatches operations on the table object returned by add_table().
    */
   private static Value tableMethod(TableState state, String method, List<Value> arguments) {
+    if ("add_row".equals(method)) {
+      XWPFTableRow row = state.table.createRow();
+      return Value.number(state.table.getNumberOfRows() - 1);
+    }
+    if ("get_row_count".equals(method)) return Value.number(state.table.getNumberOfRows());
+    if ("get_column_count".equals(method)) return Value.number(state.table.getRow(0).getTableCells().size());
     int row = (int) number(arguments, 0);
     int column = (int) number(arguments, 1);
     if (row < 0 || row >= state.table.getNumberOfRows()) {
@@ -121,7 +221,7 @@ public final class DocxSdkPlugin implements NativePlugin {
   @Override
   public PluginInfo info() {
     // This is general plugin metadata; the detailed object API is in descriptor().
-    return new PluginInfo("libDOCX", "1.2", "", PluginInfo.OBJECTS);
+    return new PluginInfo("libDOCX", "1.3", "", PluginInfo.OBJECTS);
   }
 
   @Override
@@ -206,11 +306,47 @@ public final class DocxSdkPlugin implements NativePlugin {
         // Alignment names use Apache POI's enum names, e.g. LEFT or CENTER.
         paragraph(state, (int) number(arguments, 0)).setAlignment(ParagraphAlignment.valueOf(string(arguments, 1).trim().toUpperCase()));
         return Value.bool(true);
+      case "set_paragraph_style":
+        // Apply a named Word paragraph style such as Normal or Title.
+        paragraph(state, (int) number(arguments, 0)).setStyle(string(arguments, 1));
+        return Value.bool(true);
       case "set_paragraph_bold":
         // Apply bold to every run in the selected paragraph.
         for (org.apache.poi.xwpf.usermodel.XWPFRun run : paragraph(state, (int) number(arguments, 0)).getRuns()) {
           run.setBold(bool(arguments, 1));
         }
+        return Value.bool(true);
+      case "set_paragraph_italic":
+        // Apply italic formatting to every run in the paragraph.
+        for (XWPFRun run : paragraph(state, (int) number(arguments, 0)).getRuns()) run.setItalic(bool(arguments, 1));
+        return Value.bool(true);
+      case "set_paragraph_font_size":
+        // Font size is expressed in points, as expected by Apache POI.
+        for (XWPFRun run : paragraph(state, (int) number(arguments, 0)).getRuns()) run.setFontSize((int) number(arguments, 1));
+        return Value.bool(true);
+      case "set_paragraph_font_name":
+        // Set the font family for every run in the paragraph.
+        for (XWPFRun run : paragraph(state, (int) number(arguments, 0)).getRuns()) run.setFontFamily(string(arguments, 1));
+        return Value.bool(true);
+      case "set_header":
+        // Headers and footers are stored in separate DOCX parts.
+        setHeader(state.document, string(arguments, 0));
+        return Value.bool(true);
+      case "get_header":
+        return Value.string(getHeader(state.document));
+      case "set_footer":
+        setFooter(state.document, string(arguments, 0));
+        return Value.bool(true);
+      case "get_footer":
+        return Value.string(getFooter(state.document));
+      case "set_page_size":
+        // Page dimensions are supplied in inches and converted to twentieths
+        // of a point, the unit used by the DOCX section schema.
+        setPageSize(state.document, number(arguments, 0), number(arguments, 1));
+        return Value.bool(true);
+      case "add_image":
+        // Add a PNG, JPEG, or GIF to a new paragraph using POI's picture API.
+        addImage(state, string(arguments, 0), number(arguments, 1), number(arguments, 2));
         return Value.bool(true);
       case "add_table":
         // Tables are separate SDK objects so their cells can be addressed
@@ -228,6 +364,11 @@ public final class DocxSdkPlugin implements NativePlugin {
         XWPFParagraph paragraph = state.document.createParagraph();
         paragraph.createRun().setText(string(arguments, 0));
         return Value.number(state.document.getParagraphs().size() - 1);
+      case "remove_paragraph":
+        // Remove the complete paragraph body element, including its runs.
+        XWPFParagraph remove = paragraph(state, (int) number(arguments, 0));
+        state.document.removeBodyElement(state.document.getPosOfParagraph(remove));
+        return Value.bool(true);
       case "add_heading":
         // Clamp heading levels to the DOCX Heading1–Heading6 range.
         state.open();
