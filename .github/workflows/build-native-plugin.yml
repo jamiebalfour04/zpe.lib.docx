@@ -47,6 +47,7 @@ jobs:
       - name: Build ZPE native plugin SDK
         shell: bash
         run: |
+          mkdir -p zpe-tool
           cp zpe-runtime/build/zpe.jar zpe-tool/zpe-sdk-builder.jar
           mkdir -p zpe-tool/resources/jamiebalfour/zpe/core/plugins/templates
           cp zpe-runtime/src/files/native-plugin/NativePluginGraalAdapter.java.template zpe-tool/resources/jamiebalfour/zpe/core/plugins/templates/
