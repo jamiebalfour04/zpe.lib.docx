@@ -17,7 +17,7 @@ if [[ -z "$RUNTIME_JAR" || ! -f "$RUNTIME_JAR" ]]; then
   printf 'Set ZPE_RUNTIME_JAR to the ZPE runtime JAR containing the generic plugin SDK.\n' >&2
   exit 1
 fi
-if [[ ! -x "$JAVAC_BIN" || ! -x "$NATIVE_IMAGE_BIN" ]]; then
+if [[ ! -f "$JAVAC_BIN" || ! -f "$NATIVE_IMAGE_BIN" ]]; then
   printf 'GraalVM Native Image was not found under %s.\n' "$GRAAL_HOME" >&2
   exit 1
 fi
