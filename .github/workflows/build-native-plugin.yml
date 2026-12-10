@@ -20,14 +20,35 @@ jobs:
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON((inputs.target_os == 'macos' && '{"include":[{"name":"macOS ARM64 dylib","target":"macos","os":"macos-15","artifact":"zpe-lib-docx-macos-arm64","output":"build/native/zpe.lib.docx.dylib","graal_output":"build/native/zpe.lib.docx.graal.dylib"}]}') || (inputs.target_os == 'windows' && '{"include":[{"name":"Windows x64 DLL","target":"windows","os":"windows-2022","artifact":"zpe-lib-docx-windows-x64","output":"build/native/zpe.lib.docx.dll","graal_output":"build/native/zpe.lib.docx.graal.dll"}]}') || (inputs.target_os == 'linux' && '{"include":[{"name":"Linux x64 shared library","target":"linux","os":"ubuntu-24.04","artifact":"zpe-lib-docx-linux-x64","output":"build/native/zpe.lib.docx.so","graal_output":"build/native/zpe.lib.docx.graal.so"}]}') || '{"include":[{"name":"macOS ARM64 dylib","target":"macos","os":"macos-15","artifact":"zpe-lib-docx-macos-arm64","output":"build/native/zpe.lib.docx.dylib","graal_output":"build/native/zpe.lib.docx.graal.dylib"},{"name":"Windows x64 DLL","target":"windows","os":"windows-2022","artifact":"zpe-lib-docx-windows-x64","output":"build/native/zpe.lib.docx.dll","graal_output":"build/native/zpe.lib.docx.graal.dll"},{"name":"Linux x64 shared library","target":"linux","os":"ubuntu-24.04","artifact":"zpe-lib-docx-linux-x64","output":"build/native/zpe.lib.docx.so","graal_output":"build/native/zpe.lib.docx.graal.so"}]}')) }}
+      matrix:
+        include:
+          - name: macOS ARM64 dylib
+            target: macos
+            os: macos-15
+            artifact: zpe-lib-docx-macos-arm64
+            output: build/native/zpe.lib.docx.dylib
+            graal_output: build/native/zpe.lib.docx.graal.dylib
+          - name: Windows x64 DLL
+            target: windows
+            os: windows-2022
+            artifact: zpe-lib-docx-windows-x64
+            output: build/native/zpe.lib.docx.dll
+            graal_output: build/native/zpe.lib.docx.graal.dll
+          - name: Linux x64 shared library
+            target: linux
+            os: ubuntu-24.04
+            artifact: zpe-lib-docx-linux-x64
+            output: build/native/zpe.lib.docx.so
+            graal_output: build/native/zpe.lib.docx.graal.so
 
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out zpe.lib.docx
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         uses: actions/checkout@v5
 
       - name: Check out ZPE native plugin SDK
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         uses: actions/checkout@v5
         with:
           repository: jamiebalfour04/ZPE-Programming-Environment
@@ -36,12 +57,14 @@ jobs:
           path: zpe-runtime
 
       - name: Set up Java for SDK build
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Build ZPE native plugin SDK
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         shell: bash
         run: |
           mkdir -p zpe-tool
@@ -54,6 +77,7 @@ jobs:
           echo "ZPE_BUILDER_CP=$GITHUB_WORKSPACE/zpe-tool/zpe-sdk-builder.jar" >> "$GITHUB_ENV"
 
       - name: Set up GraalVM Native Image
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         uses: graalvm/setup-graalvm@v1
         with:
           version: "25.0"
@@ -62,7 +86,7 @@ jobs:
           native-image-job-reports: "true"
 
       - name: Enable the MSVC x64 toolchain
-        if: runner.os == 'Windows'
+        if: ${{ (inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target) && runner.os == 'Windows' }}
         shell: pwsh
         run: |
           & "${env:ProgramFiles}\Microsoft Visual Studio\2022\Enterprise\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64
@@ -72,9 +96,11 @@ jobs:
           "LIBPATH=$env:LIBPATH" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Download Apache POI dependencies
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         shell: bash
         run: ./download-native-dependencies.sh build/native-dependencies
       - name: Build native DOCX plugin
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         shell: bash
         env:
           ZPE_DEPENDENCY_DIR: build/native-dependencies
@@ -82,10 +108,12 @@ jobs:
         run: ./build-native-generic.sh
 
       - name: Verify native plugin
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         shell: bash
         run: test -f "${{ matrix.output }}"
 
       - name: Upload native plugin
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
