@@ -3,6 +3,17 @@ name: Build native ZPEX plugin
 on:
   push:
   workflow_dispatch:
+    inputs:
+      target_os:
+        description: Build one target or all native plugin targets
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - macos
+          - windows
+          - linux
 
 jobs:
   build:
@@ -12,19 +23,26 @@ jobs:
       matrix:
         include:
           - name: macOS ARM64 dylib
+            target: macos
             os: macos-15
             artifact: zpe-lib-docx-macos-arm64
             output: build/native/zpe.lib.docx.dylib
+            graal_output: build/native/zpe.lib.docx.graal.dylib
           - name: Windows x64 DLL
+            target: windows
             os: windows-2022
             artifact: zpe-lib-docx-windows-x64
             output: build/native/zpe.lib.docx.dll
+            graal_output: build/native/zpe.lib.docx.graal.dll
           - name: Linux x64 shared library
+            target: linux
             os: ubuntu-24.04
             artifact: zpe-lib-docx-linux-x64
             output: build/native/zpe.lib.docx.so
+            graal_output: build/native/zpe.lib.docx.graal.so
 
     runs-on: ${{ matrix.os }}
+    if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
 
     steps:
       - name: Check out zpe.lib.docx
@@ -93,18 +111,15 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: |
-            build/native/zpe.lib.docx.dylib
-            build/native/zpe.lib.docx.graal.dylib
-            build/native/zpe.lib.docx.dll
-            build/native/zpe.lib.docx.graal.dll
-            build/native/zpe.lib.docx.so
-            build/native/zpe.lib.docx.graal.so
+            ${{ matrix.output }}
+            ${{ matrix.graal_output }}
           if-no-files-found: error
           retention-days: 30
 
   package:
     name: Package and deploy zpe.lib.docx.zip
     needs: build
+    if: ${{ inputs.target_os == '' || inputs.target_os == 'all' }}
     runs-on: ubuntu-24.04
 
     steps:
