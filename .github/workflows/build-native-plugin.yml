@@ -20,30 +20,9 @@ jobs:
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: macOS ARM64 dylib
-            target: macos
-            os: macos-15
-            artifact: zpe-lib-docx-macos-arm64
-            output: build/native/zpe.lib.docx.dylib
-            graal_output: build/native/zpe.lib.docx.graal.dylib
-          - name: Windows x64 DLL
-            target: windows
-            os: windows-2022
-            artifact: zpe-lib-docx-windows-x64
-            output: build/native/zpe.lib.docx.dll
-            graal_output: build/native/zpe.lib.docx.graal.dll
-          - name: Linux x64 shared library
-            target: linux
-            os: ubuntu-24.04
-            artifact: zpe-lib-docx-linux-x64
-            output: build/native/zpe.lib.docx.so
-            graal_output: build/native/zpe.lib.docx.graal.so
+      matrix: ${{ fromJSON((inputs.target_os == 'macos' && '{"include":[{"name":"macOS ARM64 dylib","target":"macos","os":"macos-15","artifact":"zpe-lib-docx-macos-arm64","output":"build/native/zpe.lib.docx.dylib","graal_output":"build/native/zpe.lib.docx.graal.dylib"}]}') || (inputs.target_os == 'windows' && '{"include":[{"name":"Windows x64 DLL","target":"windows","os":"windows-2022","artifact":"zpe-lib-docx-windows-x64","output":"build/native/zpe.lib.docx.dll","graal_output":"build/native/zpe.lib.docx.graal.dll"}]}') || (inputs.target_os == 'linux' && '{"include":[{"name":"Linux x64 shared library","target":"linux","os":"ubuntu-24.04","artifact":"zpe-lib-docx-linux-x64","output":"build/native/zpe.lib.docx.so","graal_output":"build/native/zpe.lib.docx.graal.so"}]}') || '{"include":[{"name":"macOS ARM64 dylib","target":"macos","os":"macos-15","artifact":"zpe-lib-docx-macos-arm64","output":"build/native/zpe.lib.docx.dylib","graal_output":"build/native/zpe.lib.docx.graal.dylib"},{"name":"Windows x64 DLL","target":"windows","os":"windows-2022","artifact":"zpe-lib-docx-windows-x64","output":"build/native/zpe.lib.docx.dll","graal_output":"build/native/zpe.lib.docx.graal.dll"},{"name":"Linux x64 shared library","target":"linux","os":"ubuntu-24.04","artifact":"zpe-lib-docx-linux-x64","output":"build/native/zpe.lib.docx.so","graal_output":"build/native/zpe.lib.docx.graal.so"}]}')) }}
 
     runs-on: ${{ matrix.os }}
-    if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
-
     steps:
       - name: Check out zpe.lib.docx
         uses: actions/checkout@v5
