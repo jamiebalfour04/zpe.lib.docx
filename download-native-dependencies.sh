@@ -20,7 +20,9 @@ DEPENDENCIES=(
 for dependency in "${DEPENDENCIES[@]}"; do
   output="$DESTINATION/${dependency##*/}"
   if [ ! -f "$output" ]; then
-    curl --fail --location --silent --show-error "$BASE_URL/$dependency" --output "$output"
+    curl --fail --location --silent --show-error \
+      --retry 8 --retry-all-errors --retry-delay 5 \
+      "$BASE_URL/$dependency" --output "$output"
   fi
 done
 
