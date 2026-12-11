@@ -96,6 +96,19 @@ jobs:
         if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         shell: bash
         run: ./download-native-dependencies.sh build/native-dependencies
+
+      - name: Configure ZPE plugin signing key
+        if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
+        shell: bash
+        env:
+          ZPE_PLUGIN_SIGNING_KEY: ${{ secrets.ZPE_PLUGIN_SIGNING_KEY }}
+        run: |
+          test -n "$ZPE_PLUGIN_SIGNING_KEY"
+          mkdir -p "$HOME/.zpe"
+          printf '%s\n' "$ZPE_PLUGIN_SIGNING_KEY" > "$HOME/.zpe/plugin-signing-key"
+          chmod 600 "$HOME/.zpe/plugin-signing-key"
+          test "$(wc -l < "$HOME/.zpe/plugin-signing-key" | tr -d ' ')" -eq 2
+
       - name: Build native DOCX plugin
         if: ${{ inputs.target_os == '' || inputs.target_os == 'all' || inputs.target_os == matrix.target }}
         shell: bash
